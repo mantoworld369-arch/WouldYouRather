@@ -94,7 +94,7 @@ h1, h2, p { overflow-wrap: anywhere; }
   background: #f6f1e7;
   color: #1a120c;
   border-radius: 28px;
-  padding: 20px 18px;
+  padding: 16px;
 }
 
 .steps {
@@ -103,7 +103,7 @@ h1, h2, p { overflow-wrap: anywhere; }
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .steps li {
@@ -380,11 +380,30 @@ h1, h2, p { overflow-wrap: anywhere; }
 
 @media (min-width: 900px) {
   .shell {
-    width: min(860px, 100%);
+    width: min(1100px, 100%);
     padding-top: 28px;
   }
 
-  .line { font-size: 40px; }
+  .choice {
+    min-height: 150px;
+    padding: 28px 26px 24px;
+  }
+
+  .letter { font-size: 16px; }
+
+  .line { font-size: clamp(36px, 4.2vw, 56px); }
+
+  .hint,
+  .lines li { font-size: 22px; }
+
+  .talk-title { font-size: clamp(40px, 4.6vw, 64px); }
+
+  .prompt p { font-size: clamp(28px, 3.1vw, 42px); }
+
+  .primary {
+    min-height: 76px;
+    font-size: 24px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

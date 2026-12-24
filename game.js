@@ -21,6 +21,24 @@
     ]
   };
 
+  var ROOM_HOW = [
+    "One big screen. Read both choices out loud.",
+    "Left hand up for A. Right hand up for B.",
+    "Turn to someone near you. Talk at the same time.",
+    "Same choice: say why. Different choice: ask the question. One sentence."
+  ];
+
+  var ROOM_HINT = "Left hand up for A. Right hand up for B. Then talk to someone near you.";
+
+  var ROOM_PAUSE = {
+    title: "Find a new person.",
+    lines: [
+      "Look for someone you have not talked to yet.",
+      "Stand next to them for the next cards.",
+      "One sentence. Then we continue."
+    ]
+  };
+
   function copyCard(card) {
     return { pack: card.pack, a: card.a, b: card.b, talk: card.talk, ask: card.ask };
   }
@@ -168,6 +186,19 @@
     };
   }
 
+  function partnerScript(card) {
+    return {
+      title: "Talk to someone near you.",
+      lines: [
+        "Same choice: say why you picked it.",
+        "Different choice: ask them the question.",
+        "One sentence is enough."
+      ],
+      talk: card.talk,
+      ask: card.ask
+    };
+  }
+
   function shouldPause(cardsFinished) {
     return cardsFinished > 0 && cardsFinished % 8 === 0;
   }
@@ -178,14 +209,16 @@
     });
   }
 
-  function exportState(state, cardsFinished) {
-    return {
+  function exportState(state, cardsFinished, mode) {
+    var payload = {
       version: 1,
       pack: state.pack,
       deck: state.deck.map(copyCard),
       index: state.index,
       cardsFinished: cardsFinished | 0
     };
+    if (mode === "room" || mode === "table") payload.mode = mode;
+    return payload;
   }
 
   function deckLooksValid(deck, cards, pack) {
@@ -207,10 +240,10 @@
   function hydrateState(data, cards, rng) {
     var pack = data && data.pack ? data.pack : "all";
     var state = createState(cards, pack, rng);
-    if (!data || data.version !== 1) return { state: state, cardsFinished: 0, ok: false };
-    if (!deckLooksValid(data.deck, cards, pack)) return { state: state, cardsFinished: 0, ok: false };
+    if (!data || data.version !== 1) return { state: state, cardsFinished: 0, ok: false, mode: "room" };
+    if (!deckLooksValid(data.deck, cards, pack)) return { state: state, cardsFinished: 0, ok: false, mode: "room" };
     if (typeof data.index !== "number" || data.index < 0 || data.index >= data.deck.length) {
-      return { state: state, cardsFinished: 0, ok: false };
+      return { state: state, cardsFinished: 0, ok: false, mode: "room" };
     }
     var known = {};
     cardsForPack(cards, pack).forEach(function (card) { known[cardKey(card)] = card; });
@@ -218,13 +251,17 @@
     state.index = data.index;
     var finished = data.cardsFinished | 0;
     if (finished < 0) finished = 0;
-    return { state: state, cardsFinished: finished, ok: true };
+    var mode = data.mode === "room" || data.mode === "table" ? data.mode : "table";
+    return { state: state, cardsFinished: finished, ok: true, mode: mode };
   }
 
   return {
     HOW_TO_PLAY: HOW_TO_PLAY,
     CHOOSE_HINT: CHOOSE_HINT,
     PAUSE: PAUSE,
+    ROOM_HOW: ROOM_HOW,
+    ROOM_HINT: ROOM_HINT,
+    ROOM_PAUSE: ROOM_PAUSE,
     copyCard: copyCard,
     cardKey: cardKey,
     shuffle: shuffle,
@@ -236,6 +273,7 @@
     clampCount: clampCount,
     decideRoom: decideRoom,
     roomScript: roomScript,
+    partnerScript: partnerScript,
     shouldPause: shouldPause,
     escapeHtml: escapeHtml,
     exportState: exportState,

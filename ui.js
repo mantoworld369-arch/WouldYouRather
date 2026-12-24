@@ -5,6 +5,8 @@
   var app = document.getElementById("app");
   var view = "home";
   var draftPack = "all";
+  var mode = "room";
+  var draftMode = "room";
   var cardsFinished = 0;
   var started = false;
   var confirmNew = false;
@@ -32,9 +34,10 @@
 
   function persist() {
     try {
-      var payload = api.exportState(state, cardsFinished);
+      var payload = api.exportState(state, cardsFinished, mode);
       payload.view = view === "card" || view === "pause" ? view : "home";
       payload.draftPack = draftPack;
+      payload.draftMode = draftMode;
       payload.started = started;
       localStorage.setItem("wyr.v1", JSON.stringify(payload));
     } catch (err) {}
@@ -48,6 +51,8 @@
     if (hydrated.ok) {
       started = !!saved.started;
       draftPack = saved.draftPack || state.pack || "all";
+      mode = hydrated.mode === "table" ? "table" : "room";
+      draftMode = saved.draftMode === "table" || saved.draftMode === "room" ? saved.draftMode : mode;
       if (saved.view === "card" || saved.view === "pause") view = saved.view;
     }
   }
@@ -70,8 +75,24 @@
     }).join("");
   }
 
+  function modeLabel(id) {
+    return id === "table" ? "Small table" : "Big room";
+  }
+
+  function modeRow() {
+    var modes = [
+      { id: "room", label: "Big room" },
+      { id: "table", label: "Small table" }
+    ];
+    return modes.map(function (item) {
+      var pressed = item.id === draftMode ? "true" : "false";
+      return '<button type="button" class="chip" data-act="mode" data-mode="' + item.id + '" aria-pressed="' + pressed + '">' + item.label + "</button>";
+    }).join("");
+  }
+
   function steps() {
-    return api.HOW_TO_PLAY.map(function (line, index) {
+    var lines = draftMode === "table" ? api.HOW_TO_PLAY : api.ROOM_HOW;
+    return lines.map(function (line, index) {
       return "<li><span class=\"badge\">" + (index + 1) + "</span><span>" + api.escapeHtml(line) + "</span></li>";
     }).join("");
   }
@@ -84,19 +105,23 @@
     var secondary = night
       ? '<button type="button" class="secondary" data-act="fresh">' + (confirmNew ? "Tap again to start over" : "Start a new night") + "</button>"
       : "";
+    var welcome = draftMode === "table"
+      ? "Best with 3–12 people. Two people can play too. There is no score."
+      : "One screen for the whole room. Everyone talks at the same time. There is no score.";
     var progress = night && cardsFinished > 0
-      ? '<p class="quiet">' + cardsFinished + " cards talked about · " + api.escapeHtml(packLabel(state.pack)) + "</p>"
-      : '<p class="quiet">Best with 3–12 people. Two people can play too. There is no score.</p>';
+      ? '<p class="quiet">' + cardsFinished + " cards talked about · " + api.escapeHtml(packLabel(state.pack)) + " · " + api.escapeHtml(modeLabel(mode)) + "</p>"
+      : '<p class="quiet">' + welcome + "</p>";
     return [
-      '<main class="shell" data-view="home">',
-      '<header class="top"><p class="eyebrow">Tipsy English Corner</p><p class="meta">1.0</p></header>',
+      '<main class="shell" data-view="home" data-mode="' + draftMode + '">',
+      '<header class="top"><p class="eyebrow">Tipsy English Corner</p><p class="meta">1.1</p></header>',
       '<div class="grow">',
       '<h1 class="title">Would you rather</h1>',
       '<p class="lede">Two choices. Then we talk.</p>',
+      '<div class="chips" role="group" aria-label="How you play">' + modeRow() + "</div>",
       '<section class="panel"><ol class="steps">' + steps() + "</ol></section>",
       progress,
       '<div class="chips" role="group" aria-label="Card pack">' + chipRow() + "</div>",
-      '<p class="quiet">The pack is for a new night. People is the best pack for getting to know each other.</p>',
+      '<p class="quiet">New night only. People is the best pack for meeting someone.</p>',
       "</div>",
       '<div class="actions">' + primary + secondary + "</div>",
       "</main>"
@@ -109,17 +134,18 @@
       return '<main class="shell" data-view="card"><h1 class="title">No cards</h1><div class="actions"><button type="button" class="primary" data-act="home" data-primary>Back</button></div></main>';
     }
     return [
-      '<main class="shell" data-view="card">',
+      '<main class="shell" data-view="card" data-mode="' + mode + '">',
       '<header class="top"><p class="eyebrow">' + api.escapeHtml(packLabel(card.pack)) + '</p><p class="meta">' + (state.index + 1) + " / " + state.deck.length + "</p></header>",
       '<div class="grow tight">',
       '<h1 class="choice choice-a"><span class="letter">A</span><span class="line">' + api.escapeHtml(card.a) + "</span></h1>",
       '<p class="or">or</p>',
       '<p class="choice choice-b"><span class="letter">B</span><span class="line">' + api.escapeHtml(card.b) + "</span></p>",
-      '<p class="hint">' + api.escapeHtml(api.CHOOSE_HINT) + "</p>",
+      '<p class="hint">' + api.escapeHtml(mode === "table" ? api.CHOOSE_HINT : api.ROOM_HINT) + "</p>",
       "</div>",
       '<div class="actions">',
-      '<button type="button" class="primary" data-act="count" data-primary>Count the hands</button>',
-      '<button type="button" class="secondary" data-act="skip">Skip the count</button>',
+      mode === "table"
+        ? '<button type="button" class="primary" data-act="count" data-primary>Count the hands</button><button type="button" class="secondary" data-act="skip">Skip the count</button>'
+        : '<button type="button" class="primary" data-act="partner" data-primary>Talk to someone near you</button>',
       '<button type="button" class="texty" data-act="home">Packs</button>',
       "</div>",
       "</main>"
@@ -184,14 +210,15 @@
   }
 
   function renderPause() {
-    var lines = api.PAUSE.lines.map(function (line) {
+    var pause = mode === "table" ? api.PAUSE : api.ROOM_PAUSE;
+    var lines = pause.lines.map(function (line) {
       return "<li>" + api.escapeHtml(line) + "</li>";
     }).join("");
     return [
-      '<main class="shell" data-view="pause">',
+      '<main class="shell" data-view="pause" data-mode="' + mode + '">',
       '<header class="top"><p class="eyebrow">After 8 cards</p><p class="meta">' + cardsFinished + " done</p></header>",
       '<div class="grow">',
-      '<h1 class="talk-title">' + api.escapeHtml(api.PAUSE.title) + "</h1>",
+      '<h1 class="talk-title">' + api.escapeHtml(pause.title) + "</h1>",
       '<ul class="lines">' + lines + "</ul>",
       "</div>",
       '<div class="actions"><button type="button" class="primary" data-act="resume" data-primary>Continue</button></div>',
@@ -210,6 +237,7 @@
   }
 
   function startNight() {
+    mode = draftMode === "table" ? "table" : "room";
     state = api.createState(cards, draftPack, Math.random);
     cardsFinished = 0;
     started = true;
@@ -227,6 +255,12 @@
     keepAwake();
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
 
+    if (act === "mode") {
+      draftMode = button.getAttribute("data-mode") === "table" ? "table" : "room";
+      confirmNew = false;
+      render();
+      return;
+    }
     if (act === "pack") {
       draftPack = button.getAttribute("data-pack") || "all";
       confirmNew = false;
@@ -254,7 +288,18 @@
       render();
       return;
     }
+    if (act === "partner") {
+      if (mode !== "room") return;
+      talk = {
+        script: api.partnerScript(api.current(state)),
+        counts: null
+      };
+      view = "talk";
+      render();
+      return;
+    }
     if (act === "count") {
+      if (mode !== "table") return;
       countA = 0;
       countB = 0;
       view = "count";
@@ -285,6 +330,7 @@
       return;
     }
     if (act === "skip") {
+      if (mode !== "table") return;
       talk = {
         script: api.roomScript({ kind: "skip", side: null }, api.current(state)),
         counts: null

@@ -9,7 +9,7 @@ function zeroRng() { return 0; }
   var cards = data.cards;
   var packIds = {};
   data.packs.forEach(function (pack) { packIds[pack.id] = true; });
-  assert.strictEqual(cards.length, 120, "need 120 cards, got " + cards.length);
+  assert.strictEqual(cards.length, 360, "need 360 cards, got " + cards.length);
   var banned = /\b(sex|sexual|nude|naked|orgasm|condom|hookup|hook-up|kiss(?:ed|ing)?|drunk|vodka|hangover|beer|wine|alcohol)\b/i;
   var seen = {};
   cards.forEach(function (card) {
@@ -26,8 +26,13 @@ function zeroRng() { return 0; }
     assert.ok(!seen[game.cardKey(card)], "duplicate " + card.a);
     seen[game.cardKey(card)] = true;
   });
-  assert.ok(cards.filter(function (card) { return card.pack === "people"; }).length >= 20);
-  assert.ok(cards.filter(function (card) { return card.pack === "silly"; }).length >= 15);
+  var counts = {};
+  cards.forEach(function (card) { counts[card.pack] = (counts[card.pack] || 0) + 1; });
+  ["everyday", "food", "travel", "work", "silly", "future"].forEach(function (id) {
+    assert.ok(counts[id] >= 45, id + " has " + counts[id]);
+  });
+  assert.ok(counts.people >= 50, "people has " + counts.people);
+  assert.ok(counts.silly >= 40, "silly has " + counts.silly);
 })();
 
 (function howToPlayTeachesTheRoom() {
@@ -38,6 +43,14 @@ function zeroRng() { return 0; }
   assert.ok(text.indexOf("One sentence") !== -1);
   assert.ok(game.CHOOSE_HINT.indexOf("Left hand") !== -1);
   assert.ok(game.PAUSE.lines.length >= 3);
+  assert.strictEqual(game.ROOM_HOW.length, 4);
+  var roomText = game.ROOM_HOW.join(" ");
+  assert.ok(roomText.indexOf("someone near you") !== -1);
+  assert.ok(roomText.indexOf("at the same time") !== -1);
+  assert.ok(roomText.indexOf("One sentence") !== -1);
+  assert.ok(game.ROOM_HINT.indexOf("Left hand") !== -1);
+  assert.ok(game.ROOM_PAUSE.title.indexOf("new person") !== -1);
+  assert.ok(game.ROOM_PAUSE.lines.join(" ").indexOf("not talked to yet") !== -1);
 })();
 
 (function packFilterAndDeck() {
@@ -97,6 +110,11 @@ function zeroRng() { return 0; }
   assert.ok(all.ask.indexOf("switch to A") !== -1);
   var skipped = game.roomScript({ kind: "skip", side: null }, card);
   assert.strictEqual(skipped.talk, card.talk);
+  var partner = game.partnerScript(card);
+  assert.ok(partner.title.indexOf("near you") !== -1);
+  assert.strictEqual(partner.talk, card.talk);
+  assert.strictEqual(partner.ask, card.ask);
+  assert.ok(partner.lines.join(" ").indexOf("Same choice") !== -1);
 })();
 
 (function pauseEveryEightCards() {
@@ -109,13 +127,20 @@ function zeroRng() { return 0; }
 (function hydrateKeepsTheSameCard() {
   var state = game.createState(data.cards, "travel", zeroRng);
   game.nextCard(state);
-  var saved = game.exportState(state, 3);
+  var saved = game.exportState(state, 3, "room");
   var restored = game.hydrateState(saved, data.cards, zeroRng);
   assert.strictEqual(restored.ok, true);
+  assert.strictEqual(restored.mode, "room");
   assert.strictEqual(game.current(restored.state).a, game.current(state).a);
   assert.strictEqual(restored.cardsFinished, 3);
+  var legacy = game.exportState(state, 3);
+  delete legacy.mode;
+  var oldNight = game.hydrateState(legacy, data.cards, zeroRng);
+  assert.strictEqual(oldNight.ok, true);
+  assert.strictEqual(oldNight.mode, "table");
   var fresh = game.hydrateState({ version: 1, pack: "all", deck: [], index: 0 }, data.cards, zeroRng);
   assert.strictEqual(fresh.ok, false);
+  assert.strictEqual(fresh.mode, "room");
   assert.strictEqual(fresh.state.index, 0);
 })();
 
