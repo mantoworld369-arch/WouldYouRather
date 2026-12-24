@@ -1,12 +1,12 @@
 {
   "name": "Would You Rather",
   "short_name": "Rather",
-  "description": "Two choices, then the room talks. Simple English for B1–B2.",
+  "description": "Two choices, then one question. Simple English for B1–B2.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#12211c",
-  "theme_color": "#12211c",
+  "background_color": "#14080e",
+  "theme_color": "#14080e",
   "lang": "en",
   "icons": [
     {

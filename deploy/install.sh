@@ -37,6 +37,7 @@ fi
 nginx -t
 echo ""
 echo "Config test passed. Nginx was not reloaded."
-echo "When you are ready: sudo systemctl reload nginx"
+echo "This server shows the site with Caddy: systemctl reload caddy"
+echo "Reload nginx only if nginx is already the running web server."
 echo "Files: $DEST"
 echo "Site: wouldyourather.speakeng.app"
