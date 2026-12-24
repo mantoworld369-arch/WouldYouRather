@@ -9,7 +9,7 @@ function zeroRng() { return 0; }
   var cards = data.cards;
   var packIds = {};
   data.packs.forEach(function (pack) { packIds[pack.id] = true; });
-  assert.strictEqual(cards.length, 360, "need 360 cards, got " + cards.length);
+  assert.strictEqual(cards.length, 702, "need 702 cards, got " + cards.length);
   var banned = /\b(sex|sexual|nude|naked|orgasm|condom|hookup|hook-up|kiss(?:ed|ing)?|drunk|vodka|hangover|beer|wine|alcohol)\b/i;
   var seen = {};
   cards.forEach(function (card) {

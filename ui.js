@@ -4,28 +4,6 @@
   var app = document.getElementById("app");
   var state = api.createState(cards, "all", Math.random);
 
-  function readSave() {
-    try {
-      var raw = localStorage.getItem("wyr.v1") || "";
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch (err) {
-      return null;
-    }
-  }
-
-  function persist() {
-    try {
-      localStorage.setItem("wyr.v1", JSON.stringify(api.exportState(state)));
-    } catch (err) {}
-  }
-
-  var saved = readSave();
-  if (saved) {
-    var hydrated = api.hydrateState(saved, cards, Math.random);
-    if (hydrated.ok) state = hydrated.state;
-  }
-
   function keepAwake() {
     if (!navigator.wakeLock) return;
     navigator.wakeLock.request("screen").then(function () {}).catch(function () {});
@@ -39,20 +17,22 @@
 
   function render() {
     var card = api.current(state);
-    persist();
     if (!card) {
-      app.innerHTML = '<main class="shell"><article class="card"><h1 class="line">No cards</h1></article></main>';
+      app.innerHTML = '<main class="shell"><p class="brand">Would You Rather</p><p class="line">No cards</p></main>';
       return;
     }
     app.innerHTML = [
       '<main class="shell">',
-      '<article class="card">',
-      '<p class="kicker">Would you rather</p>',
-      '<h1 class="choice"><span class="letter letter-a">A</span><span class="line">' + api.escapeHtml(card.a) + "</span></h1>",
+      '<header class="top">',
+      '<p class="brand">Would You Rather</p>',
+      '<p class="task">Pick one</p>',
+      "</header>",
+      '<div class="grow">',
+      '<h1 class="choice choice-a"><span class="letter">A</span><span class="line">' + api.escapeHtml(card.a) + "</span></h1>",
       '<p class="or">or</p>',
-      '<h1 class="choice"><span class="letter letter-b">B</span><span class="line">' + api.escapeHtml(card.b) + "</span></h1>",
-      '<p class="prompt">' + api.escapeHtml(card.talk) + "</p>",
-      "</article>",
+      '<h2 class="choice choice-b"><span class="letter">B</span><span class="line">' + api.escapeHtml(card.b) + "</span></h2>",
+      '<p class="prompt"><span class="ask">Then ask</span>' + api.escapeHtml(card.talk) + "</p>",
+      "</div>",
       '<button type="button" class="next" data-act="next">Next</button>',
       "</main>"
     ].join("");
@@ -74,6 +54,7 @@
     if (button) button.click();
   });
 
+  try { localStorage.removeItem("wyr.v1"); } catch (err) {}
   keepAwake();
   render();
 })();
