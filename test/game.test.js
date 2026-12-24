@@ -77,4 +77,24 @@ function zeroRng() { return 0; }
 })();
 
 assert.strictEqual(game.escapeHtml("<a&\"' >"), "&lt;a&amp;&quot;&#39; &gt;");
+
+(function chineseHintCoversEveryVisibleLine() {
+  var zh = require(path.join("..", "zh.js"));
+  var cjk = /[\u4e00-\u9fff]/;
+  data.cards.forEach(function (card) {
+    ["a", "b", "talk"].forEach(function (field) {
+      var line = zh[card[field]];
+      assert.strictEqual(typeof line, "string", "missing zh for " + card[field]);
+      assert.ok(line.length > 0 && line.length <= 40, "zh length " + line.length + " for " + card[field]);
+      assert.ok(cjk.test(line), "no Chinese in " + card[field]);
+      assert.notStrictEqual(line, card[field]);
+      if (card[field].charAt(card[field].length - 1) === "?") {
+        assert.strictEqual(line.charAt(line.length - 1), "？", card[field]);
+      } else {
+        assert.ok(line.charAt(line.length - 1) !== "？" && line.charAt(line.length - 1) !== "?", card[field]);
+      }
+    });
+  });
+})();
+
 console.log("ok " + data.cards.length + " cards");

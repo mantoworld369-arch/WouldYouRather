@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copy version 1.0 into its own folder and add one nginx site file.
+# Copy the game into its own folder and add one nginx site file.
 # Does not reload nginx, does not open a new port, and does not edit other sites.
 set -eu
 
@@ -12,6 +12,7 @@ cp "$ROOT/index.html" \
   "$ROOT/style.css" \
   "$ROOT/game.js" \
   "$ROOT/cards.js" \
+  "$ROOT/zh.js" \
   "$ROOT/ui.js" \
   "$ROOT/favicon.svg" \
   "$ROOT/apple-touch-icon.png" \

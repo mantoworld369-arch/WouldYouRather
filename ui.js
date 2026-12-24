@@ -15,6 +15,13 @@
 
   document.addEventListener("contextmenu", function (event) { event.preventDefault(); });
 
+  function zhOf(text) {
+    var map = window.WYR_ZH || {};
+    var line = map[text];
+    if (!line) return "";
+    return '<span class="zh">' + api.escapeHtml(line) + "</span>";
+  }
+
   function render() {
     var card = api.current(state);
     if (!card) {
@@ -28,10 +35,10 @@
       '<p class="task">Pick one</p>',
       "</header>",
       '<div class="grow">',
-      '<h1 class="choice choice-a"><span class="letter">A</span><span class="line">' + api.escapeHtml(card.a) + "</span></h1>",
+      '<h1 class="choice choice-a"><span class="letter">A</span><span class="line">' + api.escapeHtml(card.a) + "</span>" + zhOf(card.a) + "</h1>",
       '<p class="or">or</p>',
-      '<h2 class="choice choice-b"><span class="letter">B</span><span class="line">' + api.escapeHtml(card.b) + "</span></h2>",
-      '<p class="prompt"><span class="ask">Then ask</span>' + api.escapeHtml(card.talk) + "</p>",
+      '<h2 class="choice choice-b"><span class="letter">B</span><span class="line">' + api.escapeHtml(card.b) + "</span>" + zhOf(card.b) + "</h2>",
+      '<p class="prompt"><span class="ask">Then ask</span><span class="talk">' + api.escapeHtml(card.talk) + "</span>" + zhOf(card.talk) + "</p>",
       "</div>",
       '<button type="button" class="next" data-act="next">Next</button>',
       "</main>"
