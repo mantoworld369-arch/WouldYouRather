@@ -1,0 +1,16 @@
+# A separate site block. It does not change any other app on the server.
+# Caddy serves the files itself. There is no extra port and no Node process.
+#
+# Point DNS for wouldyourather.speakeng.app at this machine, then:
+#   caddy validate --config /var/www/wouldyourather-src/deploy/Caddyfile
+#   and include this file from your main Caddyfile, or run caddy with it
+#   only if this server is not already running Caddy.
+# If Caddy is already running, add the block below to the existing
+# Caddyfile. Do not replace that file.
+
+wouldyourather.speakeng.app {
+	root * /var/www/wouldyourather
+	encode gzip
+	file_server
+	header /index.html Cache-Control "no-cache"
+}

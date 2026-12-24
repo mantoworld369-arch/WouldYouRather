@@ -1,0 +1,9 @@
+{
+  "name": "would-you-rather",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node test/game.test.js",
+    "start": "node deploy/serve.js"
+  }
+}
